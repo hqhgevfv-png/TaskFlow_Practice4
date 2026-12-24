@@ -5,16 +5,11 @@ import StatusBadge from './StatusBadge.vue'
 import PriorityBadge from './PriorityBadge.vue'
 
 const props = defineProps({
-  task: {
-    type: Object,
-    required: true
-  }
+  task: { type: Object, required: true },
+  editable: { type: Boolean, default: false }
 })
 
-const emit = defineEmits([
-  'status-change',
-  'priority-change'
-])
+const emit = defineEmits(['status-change', 'priority-change', 'edit'])
 
 const statusSequence = ['todo', 'progress', 'done']
 const prioritySequence = ['low', 'medium', 'high']
@@ -30,9 +25,7 @@ const formattedDate = computed(() => {
 
   const date = new Date(`${props.task.dueDate}T12:00:00`)
 
-  if (Number.isNaN(date.getTime())) {
-    return 'Дата не визначена'
-  }
+  if (Number.isNaN(date.getTime())) return 'Дата не визначена'
 
   return new Intl.DateTimeFormat('uk-UA', {
     day: '2-digit',
@@ -68,9 +61,7 @@ function changePriority() {
         <StatusBadge :status="task.status" />
       </div>
 
-      <p class="tf3-card-description">
-        {{ task.description }}
-      </p>
+      <p class="tf3-card-description">{{ task.description }}</p>
 
       <div class="tf3-card-meta">
         <div class="tf3-meta-item">
@@ -98,6 +89,15 @@ function changePriority() {
           @click="changePriority"
         >
           Змінити пріоритет
+        </button>
+
+        <button
+          v-if="editable"
+          type="button"
+          class="tf3-action"
+          @click="emit('edit', task.id)"
+        >
+          Редагувати
         </button>
       </div>
     </f7-card-content>
