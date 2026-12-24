@@ -1,0 +1,50 @@
+
+:root {
+  font-family: Inter, Arial, sans-serif;
+  color: #edf4ff;
+  background: #0b1423;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+  background: #0b1423;
+}
+
+body {
+  color: #edf4ff;
+}
+
+.f7-app,
+.view,
+.views,
+.page {
+  background: #0b1423 !important;
+}
+
+.page-content {
+  background: #0b1423;
+}
+
+.navbar {
+  background: #142237 !important;
+  color: #ffffff !important;
+}
+
+.navbar .title,
+.navbar a {
+  color: #ffffff !important;
+}
+
+button {
+  font-family: inherit;
+}
