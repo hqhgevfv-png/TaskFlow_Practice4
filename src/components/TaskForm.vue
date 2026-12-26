@@ -1,8 +1,10 @@
+
 <script setup>
 import { reactive, ref, watch } from 'vue'
 
 const props = defineProps({
-  task: { type: Object, default: null }
+  task: { type: Object, default: null },
+  projects: { type: Array, required: true },
 })
 
 const emit = defineEmits(['save', 'cancel'])
@@ -12,7 +14,8 @@ const form = reactive({
   description: '',
   status: 'todo',
   priority: 'medium',
-  dueDate: ''
+  dueDate: '',
+  projectId: 'general',
 })
 
 const error = ref('')
@@ -25,9 +28,10 @@ watch(
     form.status = task?.status ?? 'todo'
     form.priority = task?.priority ?? 'medium'
     form.dueDate = task?.dueDate ?? ''
+    form.projectId = task?.projectId ?? 'general'
     error.value = ''
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 function submit() {
@@ -49,6 +53,11 @@ function submit() {
     return
   }
 
+  if (!props.projects.some((project) => project.id === form.projectId)) {
+    error.value = 'Оберіть проєкт зі списку.'
+    return
+  }
+
   error.value = ''
 
   emit('save', {
@@ -57,14 +66,15 @@ function submit() {
     description,
     status: form.status,
     priority: form.priority,
-    dueDate: form.dueDate
+    dueDate: form.dueDate,
+    projectId: form.projectId,
   })
 }
 </script>
 
 <template>
   <section class="tf5-panel" aria-label="Форма завдання">
-    <h2>{{ task ? 'Редагування завдання' : 'Нове завдання' }}</h2>
+    <h2>{{ props.task ? 'Редагування завдання' : 'Нове завдання' }}</h2>
 
     <form class="tf5-form" @submit.prevent="submit">
       <label>
@@ -107,25 +117,34 @@ function submit() {
         </label>
       </div>
 
-      <label>
-        Термін виконання
-        <input v-model="form.dueDate" type="date" />
-      </label>
+      <div class="tf5-form-grid">
+        <label>
+          Проєкт
+          <select v-model="form.projectId">
+            <option
+              v-for="project in projects"
+              :key="project.id"
+              :value="project.id"
+            >
+              {{ project.title }}
+            </option>
+          </select>
+        </label>
 
-      <p v-if="error" class="tf5-error" role="alert">
-        {{ error }}
-      </p>
+        <label>
+          Термін виконання
+          <input v-model="form.dueDate" type="date" />
+        </label>
+      </div>
+
+      <p v-if="error" class="tf5-error" role="alert">{{ error }}</p>
 
       <div class="tf5-actions">
         <button type="submit" class="tf5-btn tf5-btn--primary">
-          {{ task ? 'Зберегти зміни' : 'Створити завдання' }}
+          {{ props.task ? 'Зберегти зміни' : 'Створити завдання' }}
         </button>
 
-        <button
-          type="button"
-          class="tf5-btn"
-          @click="emit('cancel')"
-        >
+        <button type="button" class="tf5-btn" @click="emit('cancel')">
           Скасувати
         </button>
       </div>

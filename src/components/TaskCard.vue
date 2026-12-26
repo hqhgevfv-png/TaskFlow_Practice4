@@ -1,117 +1,110 @@
+
 <script setup>
 import { computed } from 'vue'
 import StatusBadge from './StatusBadge.vue'
 import PriorityBadge from './PriorityBadge.vue'
 
 const props = defineProps({
-  task: { type: Object, required: true }
+  task: {
+    type: Object,
+    required: true,
+  },
+  projectTitle: {
+    type: String,
+    default: 'Загальні',
+  },
+  showManagementActions: {
+    type: Boolean,
+    default: true,
+  },
 })
 
 const emit = defineEmits([
   'status-change',
   'priority-change',
   'edit',
-  'delete'
+  'delete',
 ])
 
-const statusSequence = ['todo', 'progress', 'done']
-const prioritySequence = ['low', 'medium', 'high']
+const statusOrder = ['todo', 'progress', 'done']
+const priorityOrder = ['low', 'medium', 'high']
 
-const statusActionText = computed(() => ({
-  todo: 'Взяти в роботу',
-  progress: 'Завершити',
-  done: 'Повернути в план'
-})[props.task.status] || 'Змінити статус')
+const statusActionText = computed(() => {
+  const nextStatus =
+    statusOrder[(statusOrder.indexOf(props.task.status) + 1) % statusOrder.length]
+
+  return {
+    progress: 'Почати виконання',
+    done: 'Позначити виконаним',
+    todo: 'Повернути в заплановані',
+  }[nextStatus]
+})
 
 const formattedDate = computed(() => {
-  if (!props.task.dueDate) return 'Без терміну'
+  if (!props.task.dueDate) return 'Не вказано'
 
-  const date = new Date(`${props.task.dueDate}T12:00:00`)
-
-  if (Number.isNaN(date.getTime())) return 'Дата не визначена'
-
-  return new Intl.DateTimeFormat('uk-UA', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric'
-  }).format(date)
+  return new Date(`${props.task.dueDate}T00:00:00`).toLocaleDateString('uk-UA')
 })
 
 function changeStatus() {
-  const currentIndex = statusSequence.indexOf(props.task.status)
+  const currentIndex = statusOrder.indexOf(props.task.status)
+  const nextStatus = statusOrder[(currentIndex + 1) % statusOrder.length]
 
   emit('status-change', {
     id: props.task.id,
-    status: statusSequence[(currentIndex + 1) % statusSequence.length]
+    status: nextStatus,
   })
 }
 
 function changePriority() {
-  const currentIndex = prioritySequence.indexOf(props.task.priority)
+  const currentIndex = priorityOrder.indexOf(props.task.priority)
+  const nextPriority =
+    priorityOrder[(currentIndex + 1) % priorityOrder.length]
 
   emit('priority-change', {
     id: props.task.id,
-    priority: prioritySequence[(currentIndex + 1) % prioritySequence.length]
+    priority: nextPriority,
   })
 }
 </script>
 
 <template>
-  <f7-card class="tf3-task-card">
-    <f7-card-content>
-      <div class="tf3-card-heading">
-        <h3 class="tf3-card-title">{{ task.title }}</h3>
-        <StatusBadge :status="task.status" />
-      </div>
+  <article class="tf5-task-card">
+    <div class="tf5-task-card__header">
+      <h3>{{ task.title }}</h3>
+      <StatusBadge :status="task.status" />
+    </div>
 
-      <p class="tf3-card-description">
-        {{ task.description || 'Без опису' }}
-      </p>
+    <p v-if="task.description" class="tf5-task-card__description">
+      {{ task.description }}
+    </p>
 
-      <div class="tf3-card-meta">
-        <div class="tf3-meta-item">
-          <span class="tf3-meta-label">Пріоритет:</span>
-          <PriorityBadge :priority="task.priority" />
-        </div>
+    <div class="tf5-task-card__meta">
+      <span>Проєкт: {{ projectTitle }}</span>
+      <span>Термін: {{ formattedDate }}</span>
+      <PriorityBadge :priority="task.priority" />
+    </div>
 
-        <div class="tf3-meta-date">
-          Термін: {{ formattedDate }}
-        </div>
-      </div>
+    <div v-if="showManagementActions" class="tf5-task-card__actions">
+      <button type="button" class="tf5-btn" @click="changeStatus">
+        {{ statusActionText }}
+      </button>
 
-      <div class="tf3-card-actions tf5-card-actions">
-        <button
-          type="button"
-          class="tf3-action tf3-action--primary"
-          @click="changeStatus"
-        >
-          {{ statusActionText }}
-        </button>
+      <button type="button" class="tf5-btn" @click="changePriority">
+        Змінити пріоритет
+      </button>
 
-        <button
-          type="button"
-          class="tf3-action"
-          @click="changePriority"
-        >
-          Пріоритет
-        </button>
+      <button type="button" class="tf5-btn" @click="emit('edit', task)">
+        Редагувати
+      </button>
 
-        <button
-          type="button"
-          class="tf3-action"
-          @click="emit('edit', task.id)"
-        >
-          Редагувати
-        </button>
-
-        <button
-          type="button"
-          class="tf3-action tf5-danger"
-          @click="emit('delete', task.id)"
-        >
-          Видалити
-        </button>
-      </div>
-    </f7-card-content>
-  </f7-card>
+      <button
+        type="button"
+        class="tf5-btn tf5-btn--danger"
+        @click="emit('delete', task.id)"
+      >
+        Видалити
+      </button>
+    </div>
+  </article>
 </template>
