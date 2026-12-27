@@ -8,8 +8,10 @@ import TaskForm from '../components/TaskForm.vue'
 import TaskListControls from '../components/TaskListControls.vue'
 import { useTasksStore } from '../store/tasks'
 import { useProjectsStore } from '../store/projects'
+import { persistenceState, retrySave } from '../services/persistence'
 import '../css/task-components.css'
 import '../css/task-list.css'
+import '../css/persistence.css'
 
 const taskStore = useTasksStore()
 const projectStore = useProjectsStore()
@@ -44,13 +46,29 @@ const projectStats = computed(() =>
   })),
 )
 
+const saveMessage = computed(() => {
+  if (persistenceState.status === 'loading') {
+    return 'Завантаження локальних даних…'
+  }
+
+  if (persistenceState.status === 'saving') {
+    return 'Збереження змін у IndexedDB…'
+  }
+
+  if (persistenceState.status === 'saved') {
+    return 'Усі зміни збережено в цьому браузері.'
+  }
+
+  return persistenceState.error || 'Помилка локального збереження.'
+})
+
 function startCreate() {
   editingId.value = null
   showForm.value = true
 }
 
 function startEdit(id) {
-  editingId.value = typeof id === 'object' ? id.id : id
+  editingId.value = id
   showForm.value = true
 }
 
@@ -60,10 +78,9 @@ function cancelForm() {
 }
 
 function saveTask(values) {
-  const saved =
-    values.id === null
-      ? taskStore.addTask(values)
-      : taskStore.updateTask(values)
+  const saved = values.id === null
+    ? taskStore.addTask(values)
+    : taskStore.updateTask(values)
 
   if (saved) cancelForm()
 }
@@ -75,9 +92,14 @@ function handleDelete(id) {
 
   if (!task) return
 
-  if (!window.confirm(`Видалити завдання «${task.title}»?`)) return
+  if (!window.confirm(`Видалити завдання «${task.title}»?`)) {
+    return
+  }
 
-  if (taskStore.deleteTask(id) && editingId.value === Number(id)) {
+  if (
+    taskStore.deleteTask(id) &&
+    editingId.value === Number(id)
+  ) {
     cancelForm()
   }
 }
@@ -106,7 +128,7 @@ function createProject() {
         <div class="tf3-eyebrow">TASKFLOW / TASK MANAGER</div>
         <h1>Керування завданнями і проєктами</h1>
         <p>
-          Pinia забезпечує спільний стан між вкладками без перезавантаження.
+          Pinia керує станом, IndexedDB зберігає завдання та проєкти локально.
         </p>
 
         <button
@@ -115,6 +137,25 @@ function createProject() {
           @click="startCreate"
         >
           + Додати завдання
+        </button>
+      </section>
+
+      <section
+        class="tf7-persistence"
+        :class="`tf7-persistence--${persistenceState.status}`"
+        role="status"
+        aria-live="polite"
+      >
+        <strong>Локальне збереження</strong>
+        <span>{{ saveMessage }}</span>
+
+        <button
+          v-if="persistenceState.canRetry"
+          type="button"
+          class="tf5-btn"
+          @click="retrySave"
+        >
+          Повторити збереження
         </button>
       </section>
 
@@ -132,7 +173,10 @@ function createProject() {
           </span>
         </div>
 
-        <form class="tf6-project-form" @submit.prevent="createProject">
+        <form
+          class="tf6-project-form"
+          @submit.prevent="createProject"
+        >
           <label>
             Назва нового проєкту
             <input
@@ -144,12 +188,19 @@ function createProject() {
             />
           </label>
 
-          <button type="submit" class="tf5-btn tf5-btn--primary">
+          <button
+            type="submit"
+            class="tf5-btn tf5-btn--primary"
+          >
             Створити проєкт
           </button>
         </form>
 
-        <p v-if="newProjectError" class="tf5-error" role="alert">
+        <p
+          v-if="newProjectError"
+          class="tf5-error"
+          role="alert"
+        >
           {{ newProjectError }}
         </p>
       </section>
@@ -185,7 +236,10 @@ function createProject() {
           </div>
         </div>
 
-        <div v-if="visibleTasks.length" class="tf3-task-grid">
+        <div
+          v-if="visibleTasks.length"
+          class="tf3-task-grid"
+        >
           <TaskCard
             v-for="task in visibleTasks"
             :key="task.id"
