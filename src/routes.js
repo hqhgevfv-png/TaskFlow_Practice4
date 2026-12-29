@@ -1,6 +1,7 @@
 
 import HomePage from './pages/HomePage.vue'
 import TasksPage from './pages/TasksPage.vue'
+import ServerDataPage from './pages/ServerDataPage.vue'
 
 const routes = [
   {
@@ -10,6 +11,10 @@ const routes = [
   {
     path: '/tasks/',
     component: TasksPage
+  },
+  {
+    path: '/server-data/',
+    component: ServerDataPage
   }
 ]
 
